@@ -64,8 +64,23 @@ int clPeak::runAll()
           (cl_context_properties)(platforms[p])(),
           0};
 
-      cl::Context ctx(CL_DEVICE_TYPE_ALL, cps);
-      vector<cl::Device> devices = ctx.getInfo<CL_CONTEXT_DEVICES>();
+      cl::Context ctx;
+      vector<cl::Device> devices;
+      try
+      {
+        ctx = cl::Context(CL_DEVICE_TYPE_ALL, cps);
+        devices = ctx.getInfo<CL_CONTEXT_DEVICES>();
+      }
+      catch (cl::Error &error)
+      {
+        stringstream ss;
+        ss << TAB "Platform \"" << platformName << "\": "
+           << error.what() << " (" << error.err()
+           << ") - no devices, skipping" NEWLINE;
+        log->print(ss.str());
+        log->xmlCloseTag(); // platform
+        continue;
+      }
       cl::Program::Sources source(1, stringifiedKernels);
       cl::Program prog = cl::Program(ctx, source);
 
